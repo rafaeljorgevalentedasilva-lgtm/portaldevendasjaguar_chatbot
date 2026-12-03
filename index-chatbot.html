@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assistente Jaguar | Portal de Vendas Jaguar</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#087c32;--green2:#18a83b;--yellow:#ffd51c;--ink:#17251b;--muted:#718075;--bg:#f3f8f1;--card:#fff;--line:#e2ebdf}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif}
+header{background:linear-gradient(115deg,#075b26,#0b8d36 65%,#f0c900);color:#fff;padding:16px 22px}
+.head{max-width:1100px;margin:auto;display:flex;align-items:center;gap:12px}.mark{width:46px;height:46px;border-radius:50%;background:#ffdb16;color:#075b26;display:grid;place-items:center;font-size:26px;border:3px solid #fff;font-weight:900}.brand{font-weight:900;font-size:18px}.brand small{display:block;font-size:11px;font-weight:500;opacity:.88}
+main{max-width:920px;margin:28px auto;padding:0 16px}.intro{text-align:center;margin:0 auto 20px;max-width:680px}.intro h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px;letter-spacing:-.7px}.intro p{color:var(--muted);margin:0}
+.shell{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 35px #173d1b12;overflow:hidden}
+.chat-top{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.avatar{width:38px;height:38px;border-radius:13px;background:#e7f6e8;display:grid;place-items:center;font-size:21px}.chat-top strong{display:block}.chat-top small{color:var(--muted)}.online{margin-left:auto;font-size:11px;color:#16833a}.online:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#21b34b;margin-right:6px}
+.messages{padding:20px;min-height:270px;max-height:58vh;overflow:auto;background:linear-gradient(#fff,#fbfdf9)}
+.msg{max-width:82%;padding:12px 15px;border-radius:16px;margin:0 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:#edf6eb;border:1px solid #e0efdd;border-bottom-left-radius:5px}.user{background:#087c32;color:#fff;margin-left:auto;border-bottom-right-radius:5px}
+.suggestions,.suggestion{display:none!important}
+.composer{padding:14px;border-top:1px solid var(--line);display:flex;gap:9px;background:#fff}.composer input{flex:1;min-width:0;border:1px solid #d6e2d3;border-radius:13px;padding:13px 14px;font:inherit;outline:none}.composer input:focus{border-color:#23a447;box-shadow:0 0 0 3px #23a44718}.send,.locbtn{border:0;border-radius:12px;padding:0 17px;background:#087c32;color:#fff;font-weight:800;cursor:pointer}.locbtn{background:#edf6eb;color:#176b2c;border:1px solid #d4e7d0;padding:10px 12px}.send:disabled{opacity:.55;cursor:wait}
+.tools{padding:0 14px 14px;display:flex;gap:8px;flex-wrap:wrap}.hint{font-size:11px;color:var(--muted);text-align:center;margin:13px}
+.results-title{font-size:14px;font-weight:850;margin:16px 0 10px}.results{display:grid;gap:10px}.store{display:grid;grid-template-columns:88px 1fr;gap:13px;border:1px solid var(--line);border-radius:15px;padding:11px;background:#fff}.photo{width:88px;height:88px;border-radius:11px;background:#edf4e9;object-fit:cover}.store h3{font-size:16px;margin:0 0 3px}.cat{font-size:11px;color:#16813a;font-weight:750}.desc{font-size:12px;color:#68766b;margin:5px 0}.meta{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#59675c}.why{font-size:11px;color:#28733b;margin-top:6px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.actions a{font-size:11px;text-decoration:none;font-weight:800;padding:7px 10px;border-radius:8px;background:#e9f7eb;color:#176d30}.actions a.primary{background:#087c32;color:#fff}
+.loading{color:var(--muted);font-size:13px}.error{color:#a52a2a;background:#fff0ee;border:1px solid #f1d0ca;padding:12px;border-radius:12px;font-size:13px}.foot{font-size:11px;color:#7a887b;text-align:center;margin:16px}
+@media(max-width:560px){main{margin:18px auto;padding:0 10px}.messages{padding:14px;min-height:240px}.msg{max-width:94%}.composer{padding:10px}.send{padding:0 13px}.store{grid-template-columns:68px 1fr;gap:10px}.photo{width:68px;height:68px}.chat-top{padding:12px}.intro p{font-size:13px}}
+
+.detail-overlay{position:fixed;inset:0;z-index:30;background:#10201499;display:grid;place-items:center;padding:16px}
+.detail-modal{position:relative;background:#fff;border-radius:20px;max-width:560px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 70px #0004}
+.detail-close{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:#fff;color:#203326;font-size:25px;cursor:pointer;z-index:2;box-shadow:0 2px 9px #0002}
+.detail-cover{display:block;width:100%;height:190px;object-fit:cover;background:#edf4e9}
+.detail-body{padding:20px}.detail-body h2{margin:4px 0 8px;font-size:23px}.detail-body h3{font-size:14px;margin:18px 0 8px}.detail-body p{font-size:13px;color:#536258}.detail-chips{display:flex;gap:7px;flex-wrap:wrap}.detail-chips span{background:#edf6eb;color:#246c36;padding:6px 9px;border-radius:20px;font-size:11px}
+
+/* Interface compacta e otimizada */
+header{padding:9px 14px}.head{max-width:820px;gap:9px}.mark{width:34px;height:34px;font-size:19px;border-width:2px}.brand{font-size:14px;line-height:1.2}.brand small{font-size:10px}
+main{max-width:760px;margin:14px auto;padding:0 12px}.intro{margin:0 auto 10px}.intro h1{font-size:22px;margin-bottom:2px}.intro p{font-size:12px;line-height:1.35}
+.shell{border-radius:15px;box-shadow:0 5px 18px #173d1b0c}.chat-top{padding:9px 12px;gap:8px}.avatar{width:31px;height:31px;border-radius:10px;font-size:17px}.chat-top strong{font-size:13px}.chat-top small{font-size:10px}.online{font-size:10px}
+.messages{padding:12px;min-height:210px;max-height:52vh}.msg{max-width:86%;padding:8px 11px;border-radius:13px;font-size:13px;line-height:1.4;margin-bottom:8px}.suggestions{gap:6px;margin:4px 0 9px}.suggestion{padding:6px 9px;font-size:11px}
+.composer{padding:9px;gap:7px}.composer input{padding:10px 11px;border-radius:10px;font-size:13px}.send{padding:0 13px;border-radius:10px;font-size:12px}.tools{padding:0 9px 9px;gap:6px}.locbtn{padding:7px 9px;border-radius:9px;font-size:11px}.hint{font-size:10px;margin:8px}.foot{font-size:10px;margin:9px}
+.results-title{font-size:12px;margin:10px 0 7px}.results{gap:7px}.store{grid-template-columns:62px 1fr;gap:9px;padding:8px;border-radius:12px}.photo{width:62px;height:62px;border-radius:8px}.store h3{font-size:13px;margin:0}.cat{font-size:10px}.desc{font-size:11px;margin:3px 0}.meta{font-size:10px;gap:7px}.why{font-size:10px;margin-top:3px}.actions{margin-top:6px}.actions a{font-size:10px;padding:6px 9px;border-radius:7px}
+.detail-overlay{padding:10px}.detail-modal{max-width:480px;border-radius:15px}.detail-cover{height:150px}.detail-body{padding:15px}.detail-body h2{font-size:19px}.detail-body p{font-size:12px}
+@media(max-width:560px){main{margin:10px auto;padding:0 8px}.intro{margin-bottom:8px}.intro h1{font-size:19px}.intro p{font-size:11px}.messages{padding:10px;min-height:190px;max-height:55vh}.msg{max-width:92%;font-size:12px}.composer{padding:8px}.composer input{padding:9px;font-size:12px}.send{padding:0 11px}.store{grid-template-columns:54px 1fr;gap:8px}.photo{width:54px;height:54px}.chat-top{padding:8px 10px}}
+
+</style></head>
+<body>
+<header><div class="head"><div class="mark">J</div><div class="brand">PORTAL DE VENDAS JAGUAR<small>Assistente de compras e serviços de Jaguaruana</small></div></div></header>
+<main>
+<section class="intro"><h1>O que você está procurando?</h1><p>Conte ao assistente o que precisa. Ele pesquisa os estabelecimentos cadastrados no Portal Jaguar e sugere até 5 opções.</p></section>
+<section class="shell">
+<div class="chat-top"><div class="avatar">🐆</div><div><strong>Assistente Jaguar</strong><small>Recomendações do comércio local</small></div><span class="online">Online</span></div>
+<div class="messages" id="messages" aria-live="polite"></div>
+<form class="composer" id="form"><input id="query" autocomplete="off" placeholder="Ex.: preciso de um salão de beleza..." aria-label="O que está procurando?"><button class="send" id="send">Enviar ➜</button></form>
+<div class="tools"><button class="locbtn" id="location">⌖ Usar minha localização</button><button class="locbtn" id="reset">Nova conversa</button></div>
+</section>
+<p class="hint">A localização é opcional e só será usada para estimar a distância até os estabelecimentos cadastrados.</p>
+<div class="foot">Portal de Vendas Jaguar • Jaguaruana – CE</div>
+</main>
+<script>
+const SUPABASE_URL='https://hgvojvbxuxgpcehrkgsj.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_WvDzAh4iE0V7CXTpeKCM6A__Lf-isa3';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);
+let stores=[],userPosition=null,geoStatus='Localização não informada';
+const stop=new Set(['quero','preciso','procurando','procuro','buscar','busco','uma','um','uns','umas','de','da','do','das','dos','para','com','em','no','na','nos','nas','por','perto','aqui','tem','onde','que','me','ajude','favor','gostaria','estou','está','e','ou','o','a','as','os','pra','ter','fazer','comprar','encontrar','algum','alguma','loja','estabelecimento','jaguaruana']);
+function normText(v){return String(v??'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim()}
+function list(v){if(!v)return[];if(Array.isArray(v))return v.flatMap(x=>String(x).split(/[,;\n]+/)).map(x=>x.trim()).filter(Boolean);try{const x=JSON.parse(v);if(Array.isArray(x))return list(x);if(typeof x==='string')return x.split(/[,;\n]+/).map(y=>y.trim()).filter(Boolean)}catch{}return String(v).split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean)}
+function normalizeStore(r){return {...r,produtos_servicos:list(r.produtos_servicos),media:Number(r.media||0),total:Number(r.total||0)}}
+
+function showStoreDetails(id){
+ const s=stores.find(x=>String(x.id)===String(id));if(!s)return;
+ const wa=String(s.telefone_whatsapp||'').replace(/\D/g,'');
+ const products=(s.produtos_servicos||[]);
+ const img=photoUrl(s.imagem_card||s.Banner);
+ const overlay=document.createElement('div');overlay.className='detail-overlay';
+ overlay.innerHTML=`<section class="detail-modal" role="dialog" aria-modal="true" aria-label="Detalhes do estabelecimento">
+ <button class="detail-close" aria-label="Fechar">×</button>
+ ${img?`<img class="detail-cover" src="${escapeHtml(img)}" alt="">`:''}
+ <div class="detail-body"><span class="cat">${escapeHtml(s.categoria||'Comércio local')}</span>
+ <h2>${escapeHtml(s.nome||'Estabelecimento')}</h2>
+ ${s.descricao?`<p>${escapeHtml(s.descricao)}</p>`:''}
+ <div class="meta"><span>${s.total?`⭐ ${s.media.toFixed(1).replace('.',',')} (${s.total} avaliações)`:'⭐ Sem avaliações'}</span><span>${s._distance!=null?`📍 ${s._distance.toFixed(1).replace('.',',')} km`:'📍 Distância não disponível'}</span></div>
+ ${products.length?`<h3>Produtos e serviços</h3><div class="detail-chips">${products.map(x=>`<span>${escapeHtml(x)}</span>`).join('')}</div>`:''}
+ ${s.endereco?`<p><b>Endereço:</b> ${escapeHtml(s.endereco)}</p>`:''}
+ ${s.horario_atendimento?`<p><b>Horário:</b> ${escapeHtml(s.horario_atendimento)}</p>`:''}
+ ${s.instagram?`<p><b>Instagram:</b> ${escapeHtml(s.instagram)}</p>`:''}
+ <div class="actions">${wa?`<a class="primary" target="_blank" rel="noopener" href="https://wa.me/55${wa}">Chamar no WhatsApp</a>`:''}${s.endereco?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.endereco+', Jaguaruana CE')}">Ver no mapa</a>`:''}</div>
+ </div></section>`;
+ document.body.appendChild(overlay);
+ const close=()=>overlay.remove();overlay.querySelector('.detail-close').addEventListener('click',close);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+}
+
+// A URL do Worker será preenchida após publicar o Worker da Cloudflare.
+const AI_WORKER_URL = 'COLE_A_URL_DO_WORKER_AQUI';
+
+async function loadStores(){
+  $('send').disabled = false;
+  // O catálogo será consultado pelo Worker somente quando houver uma pesquisa.
+  stores = [];
+}
+function addMsg(text,who='bot'){const box=$('messages');box.innerHTML='';const d=document.createElement('div');d.className='msg '+who;d.textContent=text;box.appendChild(d);box.scrollTop=box.scrollHeight;return d}
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function distanceKm(a,b){const rad=x=>x*Math.PI/180;const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 6371*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+
+function photoUrl(v){
+ if(!v)return'';
+ if(/^https?:\/\//i.test(v))return v;
+ return sb.storage.from('fotos_lojas').getPublicUrl(v).data.publicUrl;
+}
+function renderResults(items,query){
+ $('messages').innerHTML='';const wrap=document.createElement('div');wrap.className='results-wrap';
+ if(!items.length){wrap.innerHTML='<div class="msg bot">Não encontrei uma correspondência clara no catálogo para esse pedido. Tente usar outras palavras ou informar um produto, serviço ou categoria.</div>';$('messages').appendChild(wrap);return}
+ const heading=document.createElement('div');heading.className='results-title';heading.textContent=`Estas são minhas ${items.length} sugestões para: “${query}”`;wrap.appendChild(heading);
+ const listEl=document.createElement('div');listEl.className='results';
+ for(const s of items){
+   const img=photoUrl(s.imagem_card||s.Banner);const dist=s._distance!=null?`📍 ${s._distance.toFixed(1).replace('.',',')} km`:(userPosition?'📍 Distância indisponível':'📍 Ative a localização para ver distância');
+   const rating=s.total?`⭐ ${s.media.toFixed(1).replace('.',',')} (${s.total} ${s.total===1?'avaliação':'avaliações'})`:'⭐ Sem avaliações';
+   const products=(s.produtos_servicos||[]).slice(0,4).join(' • ');
+   const reason=s._rel.hits.length?`Combina com: ${s._rel.hits.join(', ')}`:'Estabelecimento relacionado à sua busca';
+   const wa=String(s.telefone_whatsapp||'').replace(/\D/g,'');
+   const card=document.createElement('article');card.className='store';
+   card.innerHTML=`${img?`<img class="photo" src="${escapeHtml(img)}" alt="" loading="lazy">`:'<div class="photo" style="display:grid;place-items:center;font-size:27px">🏪</div>'}<div><span class="cat">${escapeHtml(s.categoria||'Comércio local')}</span><h3>${escapeHtml(s.nome||'Estabelecimento')}</h3><p class="desc">${escapeHtml(s.descricao||products||'Confira os produtos e serviços deste estabelecimento.')}</p><div class="meta"><span>${rating}</span><span>${dist}</span></div>${products?`<div class="desc"><b>Oferece:</b> ${escapeHtml(products)}</div>`:''}<div class="why">${escapeHtml(reason)}</div><div class="actions"><a class="primary" href="./index.html#loja-${encodeURIComponent(s.id)}">Saiba mais</a></div></div>`;
+   listEl.appendChild(card);
+ }
+ wrap.appendChild(listEl);$('messages').appendChild(wrap);$('messages').scrollTop=$('messages').scrollHeight;
+}
+
+async function search(query){
+ if(!query.trim())return;
+ $('query').value='';
+ if(!AI_WORKER_URL || AI_WORKER_URL.includes('COLE_A_URL')){
+   addMsg('O chatbot ainda precisa ser conectado ao Worker de IA. Configure a URL no arquivo HTML conforme o guia de instalação.','bot');
+   return;
+ }
+ const wait=addMsg('Interpretando sua necessidade e consultando o catálogo…','bot loading');
+ $('send').disabled=true;
+ try{
+   const response=await fetch(AI_WORKER_URL,{
+     method:'POST',
+     headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({
+       query,
+       userPosition: userPosition ? {lat:userPosition.lat,lon:userPosition.lon} : null
+     })
+   });
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok) throw new Error(payload.error || 'Falha ao consultar o assistente.');
+   wait.remove();
+   const items=(payload.results||[]).map(normalizeStore);
+   items.forEach(item=>{
+     if(typeof item._distance==='number') item._distance=Number(item._distance);
+     item._rel={hits:Array.isArray(item._matched_terms)?item._matched_terms:[]};
+   });
+   renderResults(items,query);
+ }catch(e){
+   console.error(e);
+   wait.remove();
+   addMsg(e.message || 'Não foi possível consultar o catálogo agora. Tente novamente.','bot');
+ }finally{$('send').disabled=false}
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();search($('query').value)});
+
+$('location').addEventListener('click',()=>{
+ if(!navigator.geolocation){$('location').title='Este navegador não oferece geolocalização';return}
+ $('location').disabled=true;$('location').textContent='Obtendo localização…';
+ navigator.geolocation.getCurrentPosition(pos=>{userPosition={lat:pos.coords.latitude,lon:pos.coords.longitude};geoStatus='Localização autorizada';$('location').disabled=false;$('location').textContent='✓ Localização ativada';$('location').title='Localização ativada'},err=>{$('location').disabled=false;$('location').textContent='⌖ Usar minha localização';$('location').title='Não foi possível acessar a localização'},{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+});
+$('reset').addEventListener('click',()=>{$('messages').innerHTML='';$('query').value='';});
+loadStores();
+</script></body></html>

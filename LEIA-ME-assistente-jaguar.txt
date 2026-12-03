@@ -1,0 +1,57 @@
+ASSISTENTE JAGUAR — INSTALAÇÃO DA BUSCA SEMÂNTICA COM IA
+
+O que está incluído
+- index-chatbot.html: interface do chatbot conectada ao Worker.
+- worker.js: interpreta a intenção com Cloudflare Workers AI, consulta o catálogo do Supabase e retorna somente lojas cadastradas.
+- wrangler.toml: configuração inicial do Worker.
+
+IMPORTANTE
+A IA interpreta o significado da pergunta, mas não inventa os estabelecimentos. A lista final é montada usando exclusivamente o retorno da função pública:
+public.catalogo_publico_paginado(p_busca, p_categoria, p_plano)
+
+Exemplo:
+Pergunta: "Quero comidas"
+A IA pode expandir a intenção para termos/categorias relacionados, como alimentação, lanchonete, restaurante, padaria e pizzaria.
+O Worker procura esses conceitos nos campos reais do catálogo (nome, categoria, descrição e produtos_servicos).
+Só os registros encontrados no Supabase podem ser retornados.
+
+PASSO 1 — Criar o Worker
+1. Entre em https://dash.cloudflare.com/
+2. Abra Workers & Pages e crie um Worker chamado assistente-jaguar.
+3. Use o conteúdo de worker.js como código do Worker.
+4. Em Settings > Bindings, adicione AI (Workers AI) com o nome de variável AI.
+5. Em Settings > Variables and Secrets, crie:
+   SUPABASE_URL = https://hgvojvbxuxgpcehrkgsj.supabase.co
+   SUPABASE_ANON_KEY = sua chave publishable/anon do Supabase
+   A chave publishable/anon pode ser usada no Worker porque é a chave pública do projeto; nunca coloque service_role/secret key no navegador.
+6. Publique o Worker e copie a URL pública, por exemplo:
+   https://assistente-jaguar.SEU-USUARIO.workers.dev
+
+PASSO 2 — Conectar o HTML
+1. Abra index-chatbot.html em um editor.
+2. Localize:
+   const AI_WORKER_URL = 'COLE_A_URL_DO_WORKER_AQUI';
+3. Substitua pelo endereço publicado do seu Worker, mantendo as aspas.
+4. Publique o HTML junto ao index.html do Portal Jaguar (na mesma pasta), para que o botão Saiba mais abra:
+   ./index.html#loja-ID
+
+PASSO 3 — Testar
+Teste perguntas como:
+- "Quero comidas"
+- "Estou com fome"
+- "Onde encontro salgados?"
+- "Preciso de material de construção"
+Confira se as lojas recomendadas realmente têm categoria, descrição ou produtos/serviços cadastrados que sustentem a recomendação.
+
+OBSERVAÇÕES IMPORTANTES
+- O Worker usa o modelo @cf/meta/llama-3.1-8b-instruct-fast. A disponibilidade e a franquia dependem das condições vigentes da Cloudflare.
+- "Gratuito" não significa ilimitado: Workers AI tem franquia/limites de uso e o plano Cloudflare pode ter limites próprios.
+- O Worker consulta o catálogo a cada pergunta e pagina até 5.000 registros. Para catálogos maiores, a próxima melhoria é criar uma tabela de busca/índices semânticos no Supabase e atualizar os índices quando uma loja for alterada.
+- A função catalogo_publico_paginado precisa estar instalada e acessível para anon, conforme o SQL já usado pelo portal.
+- A distância só é considerada se o cadastro retornar latitude/longitude. O endereço em texto, sozinho, não é convertido automaticamente em coordenadas nesta versão.
+- A classificação por avaliações usa media e total retornados pelo RPC. Estabelecimentos sem avaliação recebem pontuação neutra, não uma avaliação inventada.
+- Não foi feita publicação automática no Cloudflare/Supabase. É necessário concluir os passos acima e testar a URL do Worker.
+
+SEGURANÇA
+O Worker deve usar somente a chave publishable/anon. Não use a chave service_role/secret.
+A função RPC deve continuar retornando apenas estabelecimentos públicos/ativos e os campos que podem ser exibidos publicamente.
